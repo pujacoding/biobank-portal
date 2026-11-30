@@ -4,6 +4,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
   // Form States
   const [gender, setGender] = useState('Male');
   const [age, setAge] = useState('');
+  const [ageUnit, setAgeUnit] = useState('Years');
   const [species, setSpecies] = useState('Dog');
   const [breed, setBreed] = useState('');
   const [animalId, setAnimalId] = useState(() => 'ANV-VET-' + Math.random().toString(36).substring(2, 8).toUpperCase());
@@ -218,6 +219,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
       if (found.breed) setBreed(found.breed);
       if (found.sex) setGender(found.sex);
       if (found.age !== null && found.age !== undefined) setAge(String(found.age));
+      if (found.age_unit) setAgeUnit(found.age_unit);
       if (found.owner_custodian_id) setOwnerCustodianId(found.owner_custodian_id);
       if (found.veterinary_diagnosis) setVeterinaryDiagnosis(found.veterinary_diagnosis);
       if (found.collection_facility) setCollectionFacility(found.collection_facility);
@@ -307,7 +309,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
       doc.setFontSize(9);
       doc.setTextColor(31, 41, 55);
       doc.text(`Subject ID: ${subjectId}`, margin + 5, currentY + 12);
-      doc.text(`Age / Gender: ${age || 'N/A'} / ${gender || 'N/A'}`, margin + 5, currentY + 18);
+      doc.text(`Age / Gender: ${age ? `${age} ${ageUnit}` : 'N/A'} / ${gender || 'N/A'}`, margin + 5, currentY + 18);
 
       doc.text(`Version: ${consentVersion || 'v1.0'}`, margin + 95, currentY + 12);
       doc.text(`Date: ${consentDate || new Date().toLocaleDateString('en-CA')}`, margin + 95, currentY + 18);
@@ -487,8 +489,9 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
     }
 
     const numericAge = parseInt(age, 10);
-    if (isNaN(numericAge) || numericAge < 0 || numericAge > 120) {
-      setError("Please enter a valid age between 0 and 120.");
+    const maxAge = ageUnit === 'Months' ? 1200 : 120;
+    if (isNaN(numericAge) || numericAge < 0 || numericAge > maxAge) {
+      setError(`Please enter a valid age between 0 and ${maxAge} ${ageUnit.toLowerCase()}.`);
       return;
     }
 
@@ -575,6 +578,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
             sex: gender,
             gender,
             age,
+            age_unit: ageUnit,
             owner_custodian_id: ownerCustodianId,
             veterinary_diagnosis: veterinaryDiagnosis,
             collection_facility: collectionFacility || activeLabName,
@@ -612,8 +616,9 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
       }
 
       // Reset form
-      setGender('');
+      setGender('Male');
       setAge('');
+      setAgeUnit('Years');
       setSelectedTemplateIds([]);
       setSelectedSpecimenIds([]);
       setSearchQuery('');
@@ -657,50 +662,6 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
     t.consent_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     t.consent_code.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  // Active section tracking for sticky sidebar
-  const [activeSection, setActiveSection] = useState('A');
-
-  const sectionRefs = {
-    A: useRef(null),
-    B: useRef(null),
-    C: useRef(null),
-  };
-
-  // Scroll-spy: update active section as user scrolls
-  useEffect(() => {
-    const formEl = document.getElementById('sample-reg-form-scroll');
-    if (!formEl) return;
-    const onScroll = () => {
-      const scrollTop = formEl.scrollTop;
-      const offsets = Object.entries(sectionRefs).map(([key, ref]) => ({
-        key,
-        top: ref.current ? ref.current.offsetTop : 9999
-      }));
-      let active = 'A';
-      offsets.forEach(({ key, top }) => {
-        if (scrollTop + 60 >= top) active = key;
-      });
-      setActiveSection(active);
-    };
-    formEl.addEventListener('scroll', onScroll, { passive: true });
-    return () => formEl.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const scrollToSection = (key) => {
-    const formEl = document.getElementById('sample-reg-form-scroll');
-    const ref = sectionRefs[key];
-    if (formEl && ref.current) {
-      formEl.scrollTo({ top: ref.current.offsetTop - 16, behavior: 'smooth' });
-      setActiveSection(key);
-    }
-  };
-
-  const SECTIONS = [
-    { key: 'A', label: 'Animal Info', icon: '🐾' },
-    { key: 'B', label: 'Specimen Info', icon: '🧪' },
-    { key: 'C', label: 'Collection Info', icon: '🏥' },
-  ];
 
   return (
     <div style={{ maxWidth: '960px', margin: '0 auto', textAlign: 'left' }}>
@@ -800,66 +761,6 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
         </div>
       )}
 
-      {/* Two-column layout: sticky sidebar + scrollable form */}
-      <div style={{ display: 'flex', gap: '0', alignItems: 'flex-start' }}>
-
-        {/* ── Sticky Left Sidebar ── */}
-        <div style={{
-          width: '180px',
-          flexShrink: 0,
-          position: 'sticky',
-          top: '24px',
-          alignSelf: 'flex-start',
-          marginRight: '20px',
-        }}>
-          <div className="glass-card" style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ fontSize: '10px', fontWeight: '700', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px', paddingBottom: '8px', borderBottom: '1px solid var(--border-color)' }}>
-              Workflow Steps
-            </div>
-            {SECTIONS.map((sec) => {
-              const isActive = activeSection === sec.key;
-              return (
-                <button
-                  key={sec.key}
-                  type="button"
-                  onClick={() => scrollToSection(sec.key)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '9px 10px',
-                    borderRadius: '8px',
-                    border: isActive ? '1px solid rgba(6,182,212,0.4)' : '1px solid transparent',
-                    background: isActive ? 'rgba(6,182,212,0.12)' : 'transparent',
-                    color: isActive ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    fontWeight: isActive ? '700' : '500',
-                    textAlign: 'left',
-                    width: '100%',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <span style={{
-                    width: '22px', height: '22px', borderRadius: '50%',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '11px', flexShrink: 0,
-                    background: isActive ? 'var(--accent-cyan)' : 'rgba(255,255,255,0.06)',
-                    color: isActive ? '#000' : 'var(--text-tertiary)',
-                    fontWeight: '800',
-                  }}>
-                    {sec.key}
-                  </span>
-                  <span>{sec.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── Scrollable Form Column ── */}
-        <div id="sample-reg-form-scroll" style={{ flex: 1, minWidth: 0, maxHeight: 'calc(100vh - 200px)', overflowY: 'auto', paddingRight: '4px' }}>
-
       <form key={formKey} onSubmit={(e) => e.preventDefault()} className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         
         {!activeLabId && (
@@ -902,7 +803,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
 
         <fieldset disabled={!activeLabId} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Section A: Animal Information */}
-        <fieldset ref={sectionRefs.A} style={{ border: 'none', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <fieldset style={{ border: 'none', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <legend style={{ fontSize: '15px', fontWeight: '700', color: 'var(--accent-cyan)', margin: 0, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Section A: Animal Information (Veterinary Subject)
@@ -1020,18 +921,31 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label htmlFor="animal-age">Age (Years) *</label>
-              <input
-                type="number"
-                id="animal-age"
-                className="form-control"
-                required
-                min={0}
-                max={120}
-                placeholder="Age in years"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-              />
+              <label htmlFor="animal-age">Age *</label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  type="number"
+                  id="animal-age"
+                  className="form-control"
+                  required
+                  min={0}
+                  max={ageUnit === 'Months' ? 1200 : 120}
+                  placeholder={ageUnit === 'Months' ? 'e.g. 6' : 'e.g. 3'}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                <select
+                  id="animal-age-unit"
+                  className="form-control"
+                  value={ageUnit}
+                  onChange={(e) => setAgeUnit(e.target.value)}
+                  style={{ width: '110px' }}
+                >
+                  <option value="Years">Years</option>
+                  <option value="Months">Months</option>
+                </select>
+              </div>
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -1324,7 +1238,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
         <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)' }} />
 
         {/* Section B: Specimen Information */}
-        <fieldset ref={sectionRefs.B} style={{ border: 'none', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <fieldset style={{ border: 'none', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <legend style={{ fontSize: '15px', fontWeight: '700', color: 'var(--accent-cyan)', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Section B: Specimen Information
           </legend>
@@ -1633,7 +1547,7 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
 
 
         {/* Section C: Collection Information */}
-        <fieldset ref={sectionRefs.C} style={{ border: 'none', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <fieldset style={{ border: 'none', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <legend style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-tertiary)', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             Section C: Collection Information (Auto Fetched)
           </legend>
@@ -1673,8 +1587,6 @@ export default function SampleRegistration({ user, backendUrl, token, onRegistra
         </div>
         </fieldset>
       </form>
-        </div>
-      </div>
 
       {/* View Full Consent Modal */}
       {showFullConsentModal && selectedTemplate && (

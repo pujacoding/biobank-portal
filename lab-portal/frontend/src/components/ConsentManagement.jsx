@@ -115,7 +115,7 @@ export default function ConsentManagement({ samples, user, backendUrl, token, on
 
       printText("Full Name: __________________________", margin + 6, currentY + 8, 9, "normal");
       printText(`Patient ID: ${consentItem.subject_id || '__________________________'}`, margin + 95, currentY + 8, 9, "normal");
-      printText(`Age: ${consentItem.age || '_______'}`, margin + 6, currentY + 18, 9, "normal");
+      printText(`Age: ${consentItem.age !== null && consentItem.age !== undefined && consentItem.age !== '' ? `${consentItem.age} ${consentItem.age_unit || 'Years'}` : '_______'}`, margin + 6, currentY + 18, 9, "normal");
       printText(`Gender: ${isMale ? '[X]' : '[ ]'} Male   ${isFemale ? '[X]' : '[ ]'} Female   ${isOther ? '[X]' : '[ ]'} Other`, margin + 95, currentY + 18, 9, "normal");
       printText("Address: _____________________________", margin + 6, currentY + 28, 9, "normal");
       printText("Contact Number: ______________________", margin + 6, currentY + 36, 9, "normal");
@@ -1056,7 +1056,7 @@ export default function ConsentManagement({ samples, user, backendUrl, token, on
 
                     <div style={{ fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <div><strong>Sample:</strong> {sample.id} ({sample.specimen_type})</div>
-                      <div><strong>Subject:</strong> {sample.subject_id} (Age: {sample.age}, {sample.gender})</div>
+                      <div><strong>Subject:</strong> {sample.subject_id} (Age: {sample.age} {sample.age_unit || 'Years'}, {sample.gender})</div>
                       <div><strong>Consent Version:</strong> {sample.consent_version}</div>
                       <div><strong>Consent Date:</strong> {sample.consent_date}</div>
                       <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', wordBreak: 'break-all' }}>
