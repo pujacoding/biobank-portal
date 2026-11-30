@@ -103,7 +103,7 @@ export default function TraceSpecimen({ backendUrl, token, user, activeLabId, ac
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
               <div><strong>Animal ID:</strong> {traceData.sample.animal_id || traceData.sample.subject_id} {traceData.sample.species ? `(${traceData.sample.species}${traceData.sample.breed ? ` - ${traceData.sample.breed}` : ''})` : ''}</div>
-              <div><strong>Sex & Age:</strong> {traceData.sample.sex || traceData.sample.gender}, {traceData.sample.age} years old</div>
+              <div><strong>Sex & Age:</strong> {traceData.sample.sex || traceData.sample.gender}, {traceData.sample.age} {traceData.sample.age_unit || 'years old'}</div>
               <div><strong>Lab Intake Source:</strong> {traceData.sample.lab_name}</div>
               <div><strong>Extraction Date:</strong> {traceData.sample.collection_date} &bull; {traceData.sample.collection_time}</div>
               <div><strong>Clinical Pathology:</strong> {traceData.sample.diagnosis || 'Healthy Control'}</div>

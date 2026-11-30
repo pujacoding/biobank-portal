@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS animals (
   breed VARCHAR(128),
   sex VARCHAR(32) NOT NULL,
   age INTEGER,
+  age_unit VARCHAR(16) DEFAULT 'Years',
   date_of_birth VARCHAR(32),
   owner_custodian_id VARCHAR(128),
   veterinary_diagnosis TEXT,
@@ -21,7 +22,9 @@ ALTER TABLE samples ADD COLUMN IF NOT EXISTS animal_id VARCHAR(64) REFERENCES an
 ALTER TABLE samples ADD COLUMN IF NOT EXISTS species VARCHAR(64);
 ALTER TABLE samples ADD COLUMN IF NOT EXISTS breed VARCHAR(128);
 ALTER TABLE samples ADD COLUMN IF NOT EXISTS owner_custodian_id VARCHAR(128);
+ALTER TABLE animals ADD COLUMN IF NOT EXISTS age_unit VARCHAR(16) DEFAULT 'Years';
 ALTER TABLE samples ADD COLUMN IF NOT EXISTS collection_facility VARCHAR(255);
+ALTER TABLE samples ADD COLUMN IF NOT EXISTS age_unit VARCHAR(16) DEFAULT 'Years';
 
 -- 3. Add additive columns to consent
 ALTER TABLE consent ADD COLUMN IF NOT EXISTS animal_id VARCHAR(64);

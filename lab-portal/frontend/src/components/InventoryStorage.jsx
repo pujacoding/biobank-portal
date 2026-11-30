@@ -439,7 +439,7 @@ export default function InventoryStorage({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
                 <div><strong>Subject (Donor ID):</strong> {selectedSpecimen.subject_id}</div>
-                <div><strong>Age & Gender:</strong> {selectedSpecimen.age} yrs, {selectedSpecimen.gender}</div>
+                <div><strong>Age & Gender:</strong> {selectedSpecimen.age} {selectedSpecimen.age_unit || 'yrs'}, {selectedSpecimen.gender}</div>
                 <div><strong>Lab Origin:</strong> {selectedSpecimen.lab_name}</div>
                 <div><strong>Clinical Diagnosis:</strong> {selectedSpecimen.diagnosis || 'Healthy Control'}</div>
                 <div><strong>Current Quality:</strong> {selectedSpecimen.quality || 'RIN Check Unperformed'}</div>

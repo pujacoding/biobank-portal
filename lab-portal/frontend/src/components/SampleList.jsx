@@ -1029,7 +1029,7 @@ export default function SampleList({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div><strong>Subject ID:</strong> {selectedSampleForDetails.subject_id}</div>
                   <div><strong>Gender:</strong> {selectedSampleForDetails.gender}</div>
-                  <div><strong>Age:</strong> {selectedSampleForDetails.age} years</div>
+                  <div><strong>Age:</strong> {selectedSampleForDetails.age} {selectedSampleForDetails.age_unit || 'years'}</div>
                 </div>
               </div>
 

@@ -9,7 +9,7 @@ export async function registerSample(req, res, next) {
   try {
     console.log("req.body in registerSample:", req.body);
     let { 
-      gender, sex, age, date_of_birth,
+      gender, sex, age, age_unit, date_of_birth,
       animal_id, species, breed, owner_custodian_id, veterinary_diagnosis, collection_facility,
       specimen_type_id, specimen_type, sample_volume, consent_template_id, consent_template_ids, 
       container_type, container_count, subject_id: inputSubjectId, diagnosis 
@@ -60,11 +60,13 @@ export async function registerSample(req, res, next) {
     }
 
     const firstTemplateId = parseInt(selectedIds[0], 10);
+    const finalAgeUnit = (age_unit && String(age_unit).toLowerCase().startsWith('month')) ? 'Months' : 'Years';
+    const maxAge = finalAgeUnit === 'Months' ? 1200 : 120;
     const numericAge = (age !== undefined && age !== null && age !== '') ? parseInt(age, 10) : 0;
     const numericVolume = parseFloat(sample_volume);
 
-    if (isNaN(numericAge) || numericAge < 0 || numericAge > 120) {
-      return res.status(400).json({ error: "Invalid age format" });
+    if (isNaN(numericAge) || numericAge < 0 || numericAge > maxAge) {
+      return res.status(400).json({ error: `Invalid age format. Age must be between 0 and ${maxAge} ${finalAgeUnit}.` });
     }
     if (isNaN(numericVolume) || numericVolume <= 0) {
       return res.status(400).json({ error: "Sample volume must be greater than zero" });
@@ -130,13 +132,14 @@ export async function registerSample(req, res, next) {
     // 1. Ensure animal record is persisted/upserted in animals table
     await query(`
       INSERT INTO animals (
-        animal_id, species, breed, sex, age, date_of_birth, owner_custodian_id, veterinary_diagnosis, collection_facility, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP)
+        animal_id, species, breed, sex, age, age_unit, date_of_birth, owner_custodian_id, veterinary_diagnosis, collection_facility, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP)
       ON CONFLICT (animal_id) DO UPDATE SET
         species = EXCLUDED.species,
         breed = COALESCE(NULLIF(EXCLUDED.breed, ''), animals.breed),
         sex = EXCLUDED.sex,
         age = COALESCE(EXCLUDED.age, animals.age),
+        age_unit = COALESCE(EXCLUDED.age_unit, animals.age_unit),
         date_of_birth = COALESCE(EXCLUDED.date_of_birth, animals.date_of_birth),
         owner_custodian_id = COALESCE(EXCLUDED.owner_custodian_id, animals.owner_custodian_id),
         veterinary_diagnosis = COALESCE(EXCLUDED.veterinary_diagnosis, animals.veterinary_diagnosis),
@@ -144,7 +147,7 @@ export async function registerSample(req, res, next) {
         updated_at = CURRENT_TIMESTAMP
     `, [
       finalAnimalId, finalSpecies, finalBreed, finalSex,
-      numericAge, date_of_birth || null, owner_custodian_id || null,
+      numericAge, finalAgeUnit, date_of_birth || null, owner_custodian_id || null,
       finalDiagnosis, collection_facility || labName
     ]);
 
@@ -177,13 +180,13 @@ export async function registerSample(req, res, next) {
         // Insert sample details in a transaction-equivalent parameterized query
         await query(
           `INSERT INTO samples (
-            id, subject_id, gender, age, specimen_type, specimen_type_id, sample_volume, container_type, container_count,
+            id, subject_id, gender, age, age_unit, specimen_type, specimen_type_id, sample_volume, container_type, container_count,
             collection_date, collection_time, collection_datetime, lab_id, collector_id, 
             consent_id, consent_status, barcode_status, status, consent_version, consent_template_id, consent_template_ids,
             diagnosis, animal_id, species, breed, owner_custodian_id, collection_facility
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, null, 'Pending', 'Unassigned', 'Collected', $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, null, 'Pending', 'Unassigned', 'Collected', $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
           [
-            sample_id, subject_id, finalSex, numericAge, resolvedSpecimenName, specimen_type_id, numericVolume, finalContainerType, finalContainerCount,
+            sample_id, subject_id, finalSex, numericAge, finalAgeUnit, resolvedSpecimenName, specimen_type_id, numericVolume, finalContainerType, finalContainerCount,
             localDate, localTime, collection_datetime, lab_id, collector_id,
             consent_version, firstTemplateId, JSON.stringify(selectedIds),
             finalDiagnosis, finalAnimalId, finalSpecies, finalBreed, owner_custodian_id || null, collection_facility || labName
@@ -230,6 +233,7 @@ export async function registerSample(req, res, next) {
         gender: finalSex,
         sex: finalSex,
         age: numericAge,
+        age_unit: finalAgeUnit,
         date_of_birth: date_of_birth || null,
         specimen_type: resolvedSpecimenName,
         specimen_type_id,
@@ -317,6 +321,7 @@ export async function getSamples(req, res, next) {
              COALESCE(a.veterinary_diagnosis, s.diagnosis, 'Healthy Control') as veterinary_diagnosis,
              COALESCE(a.collection_facility, s.collection_facility, l.name, 'Main Veterinary Facility') as collection_facility,
              COALESCE(a.sex, s.gender, 'Unknown') as sex,
+             COALESCE(s.age_unit, a.age_unit, 'Years') as age_unit,
              u.name as collector_name, 
              l.name as lab_name,
              COALESCE(c.verification_status, s.consent_status) as consent_status,
